@@ -86,6 +86,22 @@ def test_aug_methods_use_their_own_normalisation():
     assert set(AUG_FLAGS.values()) == set(AUG_METHODS)
 
 
+def test_feature_options_are_applied_on_load(tiny):
+    import numpy as np
+
+    d, idx = tiny
+    base, _ = load_sequences(idx, d / "landmarks", _cfg())
+    cfg = _cfg(); cfg["features"].update(rest_hands="collapse", detection_flags=False)
+    ctrl, _ = load_sequences(idx, d / "landmarks", cfg)
+    v = idx.video_id.iloc[0]
+    assert ctrl[v].shape == base[v].shape and (ctrl[v][:, -2:] == 0).all()
+    assert not np.array_equal(ctrl[v], base[v])
+    for name in ("rest_collapse", "rest_noflags"):
+        c = load_config(f"configs/{name}.yaml")
+        assert c["temporal"]["methods"] == ["uniform", "motion_aware"]
+        assert not any(c["model"][k] for k in ("train_speed_aug", "train_full_aug", "train_ma_full_aug"))
+
+
 def test_run_report_and_resume(tiny):
     d, idx = tiny
     cfg = _cfg(train_speed_aug=True)

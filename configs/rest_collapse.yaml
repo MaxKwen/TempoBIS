@@ -1,0 +1,17 @@
+# Phase 6b confound control A: equalise the rest phase.
+# Outside the signing segment every hand is collapsed onto its pose wrist and the detection flags
+# are zeroed, so signers whose hands stay in frame at rest (signer 3) look like the others.
+# Merge over the main config; same folds/seeds/stress test as configs/stress.yaml, own results folder.
+paths:
+  results_name: results_rest_collapse
+features:
+  rest_hands: collapse
+temporal:
+  methods: [uniform, motion_aware]
+model:
+  train_speed_aug: false
+  train_full_aug: false
+  train_ma_full_aug: false
+stress:
+  factors: [0.25, 0.33, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]
+  types: [global, core, warp, hold]

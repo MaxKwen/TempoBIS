@@ -229,6 +229,37 @@ def random_speed(seq: np.ndarray, rng: np.random.Generator, low=0.6, high=1.6) -
     return perturb(seq, kind, f)
 
 
+# ------------------------------------------------------------------ rest-phase handling
+def equalize_rest(seq: np.ndarray, segment: tuple[int, int] | None = None) -> np.ndarray:
+    """Outside the signing segment, collapse each hand onto its pose wrist and zero the flags.
+
+    Makes every signer look like one whose hands leave the frame at rest (the default fill for
+    undetected hands), so visible-but-idle hands cannot act as a signer/framing cue.
+    """
+    from .features import LHAND_SLICE, N_POINTS, P_LWRIST, P_RWRIST, RHAND_SLICE
+
+    a, b = segment if segment is not None else active_segment(seq)
+    out = seq.copy()
+    rest = np.ones(len(seq), bool)
+    rest[a:b + 1] = False
+    if not rest.any():
+        return out
+    pts = out[:, :N_POINTS * 2].reshape(-1, N_POINTS, 2)            # view into out
+    for sl, wp in ((LHAND_SLICE, P_LWRIST), (RHAND_SLICE, P_RWRIST)):
+        pts[rest, sl] = pts[rest, wp][:, None, :]
+    out[rest, N_POINTS * 2:] = 0.0
+    return out
+
+
+def drop_flags(seq: np.ndarray) -> np.ndarray:
+    """Zero the two hand-detection flags (keeps the feature dimension)."""
+    from .features import N_POINTS
+
+    out = seq.copy()
+    out[:, N_POINTS * 2:] = 0.0
+    return out
+
+
 def random_tempo(seq: np.ndarray, rng: np.random.Generator, low=0.25, high=4.0) -> np.ndarray:
     """Training-time augmentation for the 'uniform + full aug' comparator.
 

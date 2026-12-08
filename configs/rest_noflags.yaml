@@ -1,0 +1,15 @@
+# Phase 6b confound control B: remove the hand-detection flags (zeroed, dimension kept).
+# Merge over the main config; same folds/seeds/stress test as configs/stress.yaml, own results folder.
+paths:
+  results_name: results_no_flags
+features:
+  detection_flags: false
+temporal:
+  methods: [uniform, motion_aware]
+model:
+  train_speed_aug: false
+  train_full_aug: false
+  train_ma_full_aug: false
+stress:
+  factors: [0.25, 0.33, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]
+  types: [global, core, warp, hold]

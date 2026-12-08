@@ -23,6 +23,8 @@ DEFAULTS: dict[str, Any] = {
     },
     "features": {
         "hand_fill": "interpolate",     # interpolate | zero
+        "rest_hands": "keep",           # keep | collapse (hands -> wrist, flags 0 outside the signing segment)
+        "detection_flags": True,        # False = zero the two hand-detection flags
     },
     "temporal": {
         "length": 32,                   # fixed number of timesteps fed to the classifier

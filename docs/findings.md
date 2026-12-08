@@ -412,3 +412,13 @@ bawah gangguan sintetis.
 dibagi jarak rata-rata antar video sekelas: uniform 0,52, motion-aware **0,23**. Salinan
 augmentasi di bawah motion-aware 2,3× lebih dekat ke aslinya (bukan duplikat persis, tapi jauh
 lebih mirip). Ini mendukung penjelasan kenapa augmentasi tidak menambah apa pun pada MA (Fase 5d).
+
+### Fase 6b — Kontrol confound fase istirahat (kode siap, belum dijalankan)
+
+- `features.rest_hands: collapse` (`configs/rest_collapse.yaml`): di luar segmen isyarat
+  (`active_segment`, berbasis tinggi pergelangan), titik tangan ditempel ke pergelangan pose dan flag
+  deteksi = 0, untuk semua signer.
+- `features.detection_flags: false` (`configs/rest_noflags.yaml`): kedua flag deteksi di-nol-kan.
+- Masing-masing: uniform + motion_aware, LOSO 5 fold × 3 seed, stress test sama dengan
+  `results_stress`. Split dan seed identik, jadi bisa dipasangkan dengan run "keep" yang sudah ada.
+- Test lokal: 38 lulus, 1 skip.

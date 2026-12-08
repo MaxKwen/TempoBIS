@@ -51,6 +51,17 @@ AUG_FLAGS = {"train_speed_aug": "uniform_speedaug", "train_full_aug": "uniform_f
 
 
 # ---------------------------------------------------------------- data
+def apply_feature_options(seq: np.ndarray, cfg_f: dict) -> np.ndarray:
+    """Optional confound controls on the per-frame features (see configs/rest_*.yaml)."""
+    if cfg_f.get("rest_hands", "keep") == "collapse":
+        seq = tm.equalize_rest(seq)
+    elif cfg_f.get("rest_hands", "keep") != "keep":
+        raise ValueError(f"unknown features.rest_hands: {cfg_f['rest_hands']}")
+    if not cfg_f.get("detection_flags", True):
+        seq = tm.drop_flags(seq)
+    return seq
+
+
 def load_sequences(index: pd.DataFrame, features_dir: str | Path, cfg: dict) -> tuple[dict, list]:
     seqs, missing = {}, []
     for vid in index["video_id"]:
@@ -58,7 +69,8 @@ def load_sequences(index: pd.DataFrame, features_dir: str | Path, cfg: dict) -> 
         if not f.exists():
             missing.append(vid)
             continue
-        seqs[vid] = frame_features(load_landmarks(f), cfg["features"]["hand_fill"])
+        x = frame_features(load_landmarks(f), cfg["features"]["hand_fill"])
+        seqs[vid] = apply_feature_options(x, cfg["features"])
     return seqs, missing
 
 

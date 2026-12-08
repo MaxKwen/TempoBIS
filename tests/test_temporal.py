@@ -116,6 +116,25 @@ def test_random_tempo_covers_segment_perturbations(seq):
     np.testing.assert_array_equal(a, b)
 
 
+def test_equalize_rest_only_touches_rest_frames(seq):
+    a, b = tm.active_segment(seq)
+    out = tm.equalize_rest(seq, (a, b))
+    np.testing.assert_array_equal(out[a:b + 1], seq[a:b + 1])
+    rest = np.r_[0:a, b + 1:len(seq)]
+    pts = out[:, :F.N_POINTS * 2].reshape(-1, F.N_POINTS, 2)
+    np.testing.assert_allclose(pts[rest, F.LHAND_SLICE], np.repeat(pts[rest, F.P_LWRIST][:, None], 21, 1))
+    np.testing.assert_allclose(pts[rest, F.RHAND_SLICE], np.repeat(pts[rest, F.P_RWRIST][:, None], 21, 1))
+    assert (out[rest, -2:] == 0).all()
+    np.testing.assert_array_equal(out[:, :F.N_POSE * 2], seq[:, :F.N_POSE * 2])   # pose untouched
+    assert tm.active_segment(out) == (a, b)                                       # wrist-based, unchanged
+
+
+def test_drop_flags_zeroes_only_flags(seq):
+    out = tm.drop_flags(seq)
+    assert out.shape == seq.shape and (out[:, -2:] == 0).all()
+    np.testing.assert_array_equal(out[:, :-2], seq[:, :-2])
+
+
 def test_hold_applicable_only_when_slowing_down():
     assert tm.applicable("hold", 0.5) and tm.applicable("hold", 1.0)
     assert not tm.applicable("hold", 2.0)
