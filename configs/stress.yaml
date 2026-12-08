@@ -8,6 +8,7 @@ paths:
   results_name: results_stress
 model:
   train_full_aug: true      # adds "uniform_fullaug": trained with the same perturbation types (fair comparator)
+  train_ma_full_aug: true   # adds "motion_aware_fullaug": proposed normalisation + the same augmentation
 stress:
   factors: [0.25, 0.33, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]
   types: [global, core, warp, hold]

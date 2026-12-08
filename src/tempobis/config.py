@@ -47,6 +47,7 @@ DEFAULTS: dict[str, Any] = {
         "patience": 15,
         "train_speed_aug": False,       # extra comparator: uniform baseline trained with speed augmentation
         "train_full_aug": False,        # extra comparator: uniform + core/warp/hold augmentation, 0.25-4x
+        "train_ma_full_aug": False,     # proposed + the same full augmentation (are they complementary?)
     },
     "stress": {
         "factors": [0.5, 0.75, 1.0, 1.25, 1.5],

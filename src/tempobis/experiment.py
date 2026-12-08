@@ -36,13 +36,18 @@ def macro_f1_present(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     return float(f1_score(y_true, y_pred, average="macro", labels=np.unique(y_true), zero_division=0))
 
 
-# Comparators: uniform normalisation + training-time augmentation (2 extra copies per video).
-#   uniform_speedaug - mild, constant speed change (global/core, 0.6-1.6x)
-#   uniform_fullaug  - every stress-test perturbation type over the stress-test range (0.25-4x)
+# Augmented variants: temporal normalisation + training-time augmentation (2 extra copies per
+# video). method -> (normalisation, augmentation).
+#   uniform_speedaug      - mild, constant speed change (global/core, 0.6-1.6x)
+#   uniform_fullaug       - every segment-level stress-test perturbation over 0.25-4x
+#   motion_aware_fullaug  - the proposed normalisation with the same full augmentation
 AUG_METHODS = {
-    "uniform_speedaug": tm.random_speed,
-    "uniform_fullaug": tm.random_tempo,
+    "uniform_speedaug": ("uniform", tm.random_speed),
+    "uniform_fullaug": ("uniform", tm.random_tempo),
+    "motion_aware_fullaug": ("motion_aware", tm.random_tempo),
 }
+AUG_FLAGS = {"train_speed_aug": "uniform_speedaug", "train_full_aug": "uniform_fullaug",
+             "train_ma_full_aug": "motion_aware_fullaug"}
 
 
 # ---------------------------------------------------------------- data
@@ -95,8 +100,7 @@ def run(cfg: dict, index: pd.DataFrame, seqs: dict, out_dir: str | Path, verbose
     to_idx = {c: i for i, c in enumerate(classes)}
     label_of = dict(zip(index["video_id"], index["label"].map(to_idx)))
     cfg_t, cfg_m = cfg["temporal"], cfg["model"]
-    methods = (list(cfg_t["methods"]) + (["uniform_speedaug"] if cfg_m.get("train_speed_aug") else [])
-               + (["uniform_fullaug"] if cfg_m.get("train_full_aug") else []))
+    methods = list(cfg_t["methods"]) + [m for flag, m in AUG_FLAGS.items() if cfg_m.get(flag)]
     kinds, factors = cfg["stress"]["types"], [float(f) for f in cfg["stress"]["factors"]]
 
     res_path = out / "results.csv"
@@ -122,12 +126,11 @@ def run(cfg: dict, index: pd.DataFrame, seqs: dict, out_dir: str | Path, verbose
                 if (fold["fold"], seed, method) in done:
                     continue
                 t0 = time.time()
-                norm = "uniform" if method in AUG_METHODS else method
+                norm, augment = AUG_METHODS.get(method, (method, None))
                 X_tr, ytr = _stack(seqs, tr_ids, norm, cfg_t), y_tr
-                if method in AUG_METHODS:
+                if augment is not None:
                     rng = np.random.default_rng(seed)
-                    augment = AUG_METHODS[method]
-                    aug = [tm.normalize(augment(seqs[v], rng), "uniform", cfg_t)
+                    aug = [tm.normalize(augment(seqs[v], rng), norm, cfg_t)
                            for _ in range(2) for v in tr_ids]
                     X_tr = np.concatenate([X_tr, np.stack(aug)])
                     ytr = np.concatenate([y_tr, y_tr, y_tr])

@@ -305,3 +305,37 @@ Paired Δdrop vs uniform (n = 15 fold×seed, Wilcoxon):
 - Catatan: pembanding ini melihat jenis gangguan yang sama dengan test-nya, jadi ini ujian terberat
   untuk motion_aware.
 - Test lokal: 34 lulus, 1 skip (GRU).
+
+## Fase 5c — Pembanding adil `uniform_fullaug` (8 Des 2026)
+
+Dijalankan via Kaggle API (script kernel `maximusquinnhertada/tempobis-stress-fullaug`,
+commit `1b29fe3`, GPU). 1600 npz restored, 35 test lulus (termasuk GRU). Hanya 15 run
+`uniform_fullaug` yang baru dilatih; run lain di-resume dari `results_stress`.
+Output lokal: `Maxi/Project/TempoBIS_outputs/stress_fullaug/`.
+
+Uniform + full tempo aug (vs uniform): clean 0,727 ± 0,240.
+Drop core 0,006 · warp 0,022 · hold 0,020. Worst core 0,697 · warp 0,653 · hold 0,682.
+Δdrop vs uniform: core −0,013 (p = 0,022) · warp −0,026 (p = 1,8e-4) · hold −0,040 (p = 1,2e-4).
+
+**Motion-aware − full aug, berpasangan** (n = 15 fold×seed; per fold = rata-rata 3 seed):
+
+| | clean | core pert. | warp pert. | hold pert. | warp drop | hold drop | warp worst |
+|---|---|---|---|---|---|---|---|
+| Δ mean | −0,025 | −0,017 | −0,000 | −0,003 | −0,025 | −0,023 | +0,031 |
+| p (n = 15) | 0,041 | 0,23 | 0,93 | 0,89 | 6,1e-5 | 0,0043 | 0,055 |
+| fold MA lebih baik | 2/5 | 2/5 | 2/5 | 2/5 | 5/5 (drop lebih kecil) | 5/5 | 4/5 |
+
+Titik ekstrem: warp 4× MA 0,712 vs FA 0,666 · hold 0,25× 0,696 vs 0,685 · core 4× 0,709 vs 0,706.
+
+**Interpretasi:**
+1. Augmentasi yang mencakup jenis gangguan yang sama menutup sebagian besar celah. F1 rata-rata
+   di bawah gangguan setara antara MA dan full aug (warp 0,704 vs 0,705; hold 0,704 vs 0,707).
+   Di core, full aug sedikit lebih tinggi (tidak signifikan).
+2. MA lebih invarian: drop lebih kecil di semua 5 fold untuk warp dan hold. Tapi full aug punya clean
+   lebih tinggi (+0,025, p = 0,041; terutama fold signer 1, −0,08), jadi performa absolutnya impas.
+3. MA unggul di kasus terburuk warp (+0,031, 4/5 fold, p = 0,055) dan di warp 4×.
+4. **Klaim yang didukung data:** motion-aware memberi ketahanan setara augmentasi tempo yang
+   lengkap, tanpa perlu tahu jenis gangguan saat training dan tanpa data tambahan, dengan
+   kurva yang paling datar. Klaim "lebih akurat dari augmentasi" tidak didukung.
+5. Langkah alami berikutnya (opsional): motion_aware + full aug, untuk melihat apakah keduanya
+   saling melengkapi (clean dari aug + invariansi dari MA).

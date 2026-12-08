@@ -12,6 +12,7 @@ METHOD_LABELS = {
     "motion_aware": "Motion-aware (proposed)",
     "uniform_speedaug": "Uniform + speed aug",
     "uniform_fullaug": "Uniform + full tempo aug",
+    "motion_aware_fullaug": "Motion-aware + full tempo aug",
 }
 METRIC = "macro_f1"
 

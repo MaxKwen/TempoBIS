@@ -67,12 +67,23 @@ def test_full_aug_method_is_added_and_resumes(tiny, tmp_path):
     first = run(cfg, idx, seqs, tmp_path, verbose=False)
     assert set(first.method) == {"uniform"}
     cfg["model"]["train_full_aug"] = True                      # enable later on the same results folder
+    cfg["model"]["train_ma_full_aug"] = True
     res = run(cfg, idx, seqs, tmp_path, verbose=False)
-    assert set(res.method) == {"uniform", "uniform_fullaug"}
-    full = res[res.method == "uniform_fullaug"]
-    assert (full.n_train == 3 * res[res.method == "uniform"].n_train.iloc[0]).all()
+    assert set(res.method) == {"uniform", "uniform_fullaug", "motion_aware_fullaug"}
+    for m in ("uniform_fullaug", "motion_aware_fullaug"):
+        assert (res[res.method == m].n_train == 3 * res[res.method == "uniform"].n_train.iloc[0]).all()
     assert len(res[res.method == "uniform"]) == len(first)      # existing runs were not retrained
-    assert "Uniform + full tempo aug" in write_report(tmp_path, synthetic=True)
+    text = write_report(tmp_path, synthetic=True)
+    assert "Uniform + full tempo aug" in text and "Motion-aware + full tempo aug" in text
+
+
+def test_aug_methods_use_their_own_normalisation():
+    from tempobis.experiment import AUG_FLAGS, AUG_METHODS
+    from tempobis import temporal as tm
+
+    assert AUG_METHODS["motion_aware_fullaug"] == ("motion_aware", tm.random_tempo)
+    assert AUG_METHODS["uniform_fullaug"] == ("uniform", tm.random_tempo)
+    assert set(AUG_FLAGS.values()) == set(AUG_METHODS)
 
 
 def test_run_report_and_resume(tiny):
