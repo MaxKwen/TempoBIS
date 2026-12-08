@@ -339,3 +339,76 @@ Titik ekstrem: warp 4× MA 0,712 vs FA 0,666 · hold 0,25× 0,696 vs 0,685 · co
    kurva yang paling datar. Klaim "lebih akurat dari augmentasi" tidak didukung.
 5. Langkah alami berikutnya (opsional): motion_aware + full aug, untuk melihat apakah keduanya
    saling melengkapi (clean dari aug + invariansi dari MA).
+
+## Fase 5d — Motion-aware + full tempo aug (8 Des 2026)
+
+Kernel `maximusquinnhertada/tempobis-stress-mafullaug`, commit `b0d4151`. Hasil
+`uniform_fullaug` di-overlay dari kernel sebelumnya; 36 test lulus; hanya 15 run baru.
+Output lokal: `Maxi/Project/TempoBIS_outputs/stress_mafullaug/` (summary, CSV, figure, log).
+
+Rata-rata atas fold:
+
+| Metode | clean | warp pert. | hold pert. | warp drop | hold drop | warp worst |
+|---|---|---|---|---|---|---|
+| uniform | 0.706 | 0.657 | 0.646 | 0.048 | 0.060 | 0.556 |
+| uniform_fullaug | 0.727 | 0.705 | 0.707 | 0.022 | 0.020 | 0.653 |
+| motion_aware | 0.701 | 0.704 | 0.704 | −0.003 | −0.003 | 0.684 |
+| motion_aware_fullaug | 0.694 | 0.698 | 0.701 | −0.004 | −0.007 | 0.677 |
+
+**MA+aug − MA** (n = 15): semua |Δ| ≤ 0,009, p ≥ 0,36, arah per fold campur.
+Augmentasi tidak menambah apa pun pada motion-aware.
+
+**MA+aug − uniform+aug:** clean −0,033 (p = 0,0015, 0/5 fold) · core pert. −0,024 (p = 0,041) ·
+warp pert. −0,007 (p = 0,49) · hold pert. −0,006 (p = 0,76) · drop warp −0,026 (p = 1,2e-4) ·
+drop hold −0,027 (p = 0,008) · worst warp +0,025 (p = 0,083, 4/5 fold).
+
+Titik ekstrem: warp 4× MA 0,712 · MA+aug 0,706 · U+aug 0,666 · U 0,569.
+
+**Interpretasi:**
+1. Tidak saling melengkapi. Keuntungan clean dari augmentasi (+0,021 pada uniform) tidak
+   muncul pada motion-aware.
+2. Ini konsisten dengan mekanisme: kalau normalisasi motion-aware (hampir) invarian terhadap
+   core/warp/hold, salinan augmentasi menjadi hampir duplikat setelah dinormalisasi. Model praktis
+   tidak melihat data baru. (Dugaan; bisa diverifikasi dengan jarak fitur augmented vs asli.)
+3. Kenaikan clean uniform+aug kemungkinan berasal dari keragaman input (efek regularisasi), yang
+   hilang ketika input sudah dinormalisasi invarian.
+4. Gambaran akhir:
+   - **uniform + full aug:** clean tertinggi di antara metode robust, tapi butuh tahu jenis
+     gangguan dan 3× data latih; masih turun di ekstrem (warp 4× 0,666).
+   - **motion-aware:** tanpa augmentasi, kurva paling datar, worst-case terbaik; clean −0,025
+     terhadap uniform+aug.
+
+## Fase 6 — Analisis error (8 Des 2026)
+
+Kernel CPU `maximusquinnhertada/tempobis-phase6` (v3), skrip `scripts/phase6_analysis.py`,
+input: landmarks + prediksi clean `results_stress` (90 run). Output lokal:
+`Maxi/Project/TempoBIS_outputs/phase6/phase6/` (`phase6_report.md` + CSV A–G).
+
+**Signer 3 = confound framing/visibilitas, bukan kecepatan:**
+- Tangan terdeteksi saat istirahat: signer 3 median 0,89; signer lain 0,00–0,05.
+  64% video signer 3 punya tangan terlihat saat istirahat, signer lain 0%.
+- Flag deteksi di luar segmen aktif (yang dilihat model): signer 3 0,47, lainnya 0,00–0,03.
+- Pergeseran fitur vs signer lain (|Δmean|/std): fase istirahat flags **4,32** (lainnya 0,28–0,43),
+  lhand 1,18, rhand 0,96. Di fase isyarat, flags 0,64 dan tangan 0,10–0,24 (setara signer lain).
+- Akurasi menurut proporsi frame dengan tangan terdeteksi (uniform): >0,95 → 0,156 (110 video).
+  **Semua 110 video itu milik signer 3.** 0,8–0,95 → 0,552 (78/104 signer 3).
+- 16/32 kelas recall < 0,2 di signer 3 (signer lain: 0). Prediksi salah menumpuk ke beberapa kelas
+  "sink": Pagi 242, Siang 163, Hijau 145, Datang 127, Kuning 111. Tanda pergeseran sistematis.
+- Kecepatan bukan penyebab: durasi segmen isyarat signer 3 1,20 s; signer 4 1,17 s, tapi signer 4
+  akurasinya 0,69–0,77.
+- Framing: lebar bahu / lebar gambar signer 3 0,159 (signer 1 0,163; 4 0,149), jadi tidak ekstrem.
+  Yang beda adalah tangan yang tetap di dalam frame saat istirahat.
+
+**Kelas sulit (pooled, semua fold):** Cari, Lagi, Pagi. Pasangan tertukar terbanyak:
+Lagi→Berangkat, Sore↔Siang, Cari→Keluarga, Hari→Malam (konsisten di ketiga metode).
+Motion-aware punya sink "Pagi" (precision 0,25; mis. Siapa/Merah/Saya/Kapan → Pagi).
+
+**Kecepatan alami (kuartil durasi di dalam signer):** pola U terbalik lemah, sama untuk semua
+metode (uniform 0,70/0,75/0,78/0,73; MA 0,70/0,75/0,77/0,73). Spearman ρ ≈ +0,05–0,06.
+Variasi kecepatan alami di dataset ini kecil pengaruhnya; perbedaan metode hanya muncul di
+bawah gangguan sintetis.
+
+**Cek duplikat augmentasi (300 video, random_tempo ×2):** jarak salinan augmentasi ke aslinya
+dibagi jarak rata-rata antar video sekelas: uniform 0,52, motion-aware **0,23**. Salinan
+augmentasi di bawah motion-aware 2,3× lebih dekat ke aslinya (bukan duplikat persis, tapi jauh
+lebih mirip). Ini mendukung penjelasan kenapa augmentasi tidak menambah apa pun pada MA (Fase 5d).
